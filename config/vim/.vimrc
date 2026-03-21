@@ -10,6 +10,7 @@ if &loadplugins
   if has('packages')
     packadd! vim-commentary
     packadd! gruvbox
+    packadd! netrw
     packadd! termdebug
   else
     source $HOME/.vim/pack/bundle/opt/vim-pathogen/autoload/pathogen.vim
