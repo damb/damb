@@ -4,6 +4,17 @@
 #
 # Read `man 5 sway` for a complete reference.
 
+# Screenshots (flameshot)
+#
+# References:
+# - https://github.com/emersion/xdg-desktop-portal-wlr/issues/39#issuecomment-638752975
+# - https://www.youtube.com/watch?v=6O6WBtchg_c
+#
+# TODO(damb): still required ... to be reviewed ...
+exec --no-startup-id systemctl --user import-environment DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_CURRENT_SESSION
+exec --no-startup-id dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_CURRENT_SESSION
+exec --no-startup-id killall xdg-desktop-portal xdg-desktop-portal-wlr
+
 ### Variables
 #
 # Logo key. Use Mod1 for Alt.
@@ -46,27 +57,56 @@ set $menu j4-dmenu-desktop --dmenu='bemenu -i' --term='$term'
 font pango:DejaVu Sans Mono 8
 
 ### Output configuration
-#
-# Default wallpaper (more resolutions are available in
-# /usr/share/backgrounds/sway/) (i.e. if compiled with +USE wallpapers)
-# output * bg /usr/share/backgrounds/sway/Sway_Wallpaper_Blue_1920x1080.png fill
-#
-exec --no-startup-id $config/sway/screenlayout.py
+
+# Laptop display
+set $laptop eDP-1
+# Dell 4K
+set $home_left "Dell Inc. DELL U2720Q BH0NZ13"
+# Dell 1440p
+set $home_right "Dell Inc. DELL P2720DC J0BHT03"
+
+# All screens
+output * {
+    bg ~/.config/bg/TorresDelPaine.jpg fill
+    scale 1
+}
+
+output $laptop {
+    mode 2560x1440
+    position 0 0
+}
+
+output $home_left {
+    mode 2560x1440
+    position 2560 0
+}
+
+output $home_right {
+    mode 2560x1440
+    position 5120 0
+}
 
 set $mode_monitor Switch screenlayout: \
   $mod+([d]efault|[h]ome)
+# $mod+([d]efault|[h]ome|[w]ork|[p]resentation)
 bindsym $mod+m mode "$mode_monitor"
-mode --pango_markup "$mode_monitor" {
-        # These bindings trigger as soon as entering the $mode_monitor
-        bindsym $mod+d exec --no-startup-id  \
-          $config/sway/screenlayout.py "default"
-        bindsym $mod+h exec --no-startup-id \
-          $config/sway/screenlayout.py "home:two_external_screens"
 
-        # back to normal: Enter or Escape or $mod+m
-        bindsym Return mode "default"
-        bindsym Escape mode "default"
-        bindsym $mod+m mode "default"
+mode --pango_markup "$mode_monitor" {
+    # Laptop only
+    bindsym $mod+d output $laptop enable; output $home_left disable; output $home_right disable
+
+    # Home: both Dells plus laptop
+    bindsym $mod+h output $laptop enable; output $home_left enable; output $home_right enable
+
+    # Work: enable everything that's attached
+    #bindsym $mod+w output * enable; mode "default"
+
+    # Presentation: laptop and projector, extended
+    #bindsym $mod+p output * enable; output $laptop position 0 0; output HDMI-A-2 position 2560 0; mode "default"
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+    bindsym $mod+m mode "default"
 }
 
 ### Idle configuration
@@ -263,6 +303,7 @@ bindsym $mod+r mode "resize"
 # Status Bar:
 #
 # Read `man 5 sway-bar` for more information about this section.
+# TODO(damb): consider replacing with waybar ... to be reviewed ...
 bar {
     status_command i3blocks -c ~/.config/sway/i3blocks.conf
     font pango:DejaVu Sans Mono 9
@@ -308,11 +349,9 @@ bindsym XF86MonBrightnessUp exec brightnessctl -d intel_backlight set +5%
 
 # mutt
 bindsym $mod+Ctrl+3 exec $term -e mutt
-# Screenshots (grimshot)
-bindsym Print exec "printf '/home/damb/Screenshots/%(%Y-%m-%dT%H:%M:%S)T_screenshot.png' | xargs grimshot save active"
+
 # Screenshots (flameshot)
-# https://github.com/emersion/xdg-desktop-portal-wlr/issues/39#issuecomment-638752975
-exec systemctl --user import-environment DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_CURRENT_SESSION
+#
 # Required, in order to be able to copy screenshot to clipboard.
 exec flameshot
 bindsym Shift+Print exec "flameshot gui --clipboard --path ~/Screenshots/"
